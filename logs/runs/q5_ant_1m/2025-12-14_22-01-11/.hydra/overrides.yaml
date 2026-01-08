@@ -1,0 +1,3 @@
+- env=crippled_ant
+- task_name=q5_ant_1m
+- learner.total_timesteps=1000000

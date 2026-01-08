@@ -1,0 +1,4 @@
+- env=crippled_ant
+- agent.learning_rate=1e-3
+- learner.total_timesteps=1000000
+- task_name=q4LearningRate

@@ -1,0 +1,72 @@
+seed: 1234
+task_name: q1_ant
+log_dir: ./logs
+run_id: ${task_name}/${now:%Y-%m-%d_%H-%M-%S}
+checkpoint_path: ${hydra:runtime.output_dir}/checkpoints
+tensorboard_path: ${hydra:runtime.output_dir}/tensorboard
+env:
+  register: null
+  env_id:
+    _target_: gymnasium.make
+    _partial_: true
+    id: ${env.id}-${env.version}
+    max_episode_steps: 1000
+  vec_env: stable_baselines3.common.env_util.make_vec_env
+  vec_env_cls:
+    _target_: stable_baselines3.common.vec_env.DummyVecEnv
+    _partial_: true
+  id: Ant
+  version: v5
+  train_env:
+    _target_: ${env.vec_env}
+    env_id: ${env.env_id}
+    n_envs: 4
+    vec_env_cls: ${env.vec_env_cls}
+    seed: ${seed}
+  eval_env:
+    _target_: ${env.vec_env}
+    env_id: ${env.env_id}
+    n_envs: 5
+    vec_env_cls: ${env.vec_env_cls}
+    seed: ${seed}
+policy: MlpPolicy
+agent:
+  _target_: src.agent.ppo.PPO
+  policy: ${policy}
+  env: ${env.train_env}
+  learning_rate: 0.0003
+  n_steps: 1024
+  batch_size: 256
+  gamma: 0.98
+  gae_lambda: 0.98
+  ent_coef: 0.0
+  clip_range: 0.2
+  verbose: 1
+  tensorboard_log: ${tensorboard_path}
+  seed: ${seed}
+  device: cpu
+learner:
+  _target_: src.wrappers.learner.sb3_learner
+  total_timesteps: 1000000
+  tb_log_name: ${run_id}
+  log_interval: 1
+  callback: null
+  progress_bar: true
+callbacks:
+  eval_callback:
+    _target_: stable_baselines3.common.callbacks.EvalCallback
+    callback_on_new_best: null
+    eval_env: ${env.eval_env}
+    best_model_save_path: ${checkpoint_path}/best_model
+    log_path: ${checkpoint_path}/logs
+    n_eval_episodes: 5
+    eval_freq: 10000
+    deterministic: true
+    render: false
+    verbose: 1
+  checkpoint_callback:
+    _target_: stable_baselines3.common.callbacks.CheckpointCallback
+    save_freq: 1000
+    save_path: ${checkpoint_path}/periodic
+    save_replay_buffer: false
+    save_vecnormalize: false
